@@ -19,7 +19,7 @@ enum ViewMode { VIEW_HOME, VIEW_PROFILE, VIEW_MESSAGES, VIEW_GRAPH };
 int main()
 {
     // The window (1200x800 for Instagram desktop layout)
-    sf::RenderWindow window(sf::VideoMode(1200, 800), "TIDgram - Social Media");
+    sf::RenderWindow window(sf::VideoMode(1200, 800), "UChat - Social Media");
 
     // Instagram-like layout constants
     const float SIDEBAR_WIDTH = 250.0f;
@@ -51,13 +51,13 @@ int main()
     int nextAutoId = 1; // Automatically generate IDs starting at 1 (max 999)
 
     std::vector<std::string> sideMenu = {
-        "Search", "Profile", "Add User", "Remove User",
-        "Add Friend", "Remove Friend", "Send Message",
-        "View Graph"
+        "Home", "Search", "Profile", "Messages",
+        "Add User", "Remove User", "Add Friend", "Remove Friend",
+        "Create Post", "Send Message", "View Graph"
     };
 
     std::vector<std::string> footerMenu = {
-        "Feed", "Notifications(Messages)", "Create Post", "Settings", "Privacy"
+        "Feed", "Notifications(Messages)", "Create Post"
     };
 
     // Main Loop
@@ -69,6 +69,14 @@ int main()
         {
             if (event.type == sf::Event::Closed)
                 window.close();
+
+            if (event.type == sf::Event::KeyPressed && currentDialog != NONE) {
+                if (event.key.code == sf::Keyboard::Escape) {
+                    currentDialog = NONE;
+                    step = 0;
+                    inputText = "";
+                }
+            }
             
             // Text Input Handling
             if (currentDialog != NONE && event.type == sf::Event::TextEntered) {
@@ -211,94 +219,100 @@ int main()
 
             // Click Handling
             if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left) {
-                if (currentDialog == NONE) {
-                    float myY = 100;
-                    for (int i = 0; i < sideMenu.size(); ++i) {
-                        sf::FloatRect btnBounds(20, myY, 200, 30);
-                        if (isHover(btnBounds, mousePos)) {
-                            if (sideMenu[i] == "Add User") {
-                                currentDialog = ADD_USER; step = 0; dialogPrompt = "Enter Name:"; inputText = "";
-                            } 
-                            else if (sideMenu[i] == "Remove User") {
-                                currentDialog = REMOVE_USER; step = 0; dialogPrompt = "Enter User ID to remove:"; inputText = "";
-                            }
-                            else if (sideMenu[i] == "Add Friend") {
-                                currentDialog = ADD_FRIEND; step = 0; dialogPrompt = "Enter First User ID:"; inputText = "";
-                            }
-                            else if (sideMenu[i] == "Remove Friend") {
-                                currentDialog = REMOVE_FRIEND; step = 0; dialogPrompt = "Enter First User ID:"; inputText = "";
-                            }
-                            else if (sideMenu[i] == "Create Post") {
-                                currentDialog = CREATE_POST; step = 0; dialogPrompt = "Enter Author ID:"; inputText = "";
-                            }
-                            else if (sideMenu[i] == "Search") {
-                                currentDialog = SEARCH_USER; step = 0; dialogPrompt = "Search (Enter User ID):"; inputText = "";
-                            }
-                            else if (sideMenu[i] == "Profile") {
-                                currentDialog = PROFILE_PROMPT; step = 0; dialogPrompt = "View Profile (Enter User ID):"; inputText = "";
-                            }
-                            else if (sideMenu[i] == "Messages") {
-                                currentDialog = MESSAGES_PROMPT; step = 0; dialogPrompt = "View Messages (Enter User ID):"; inputText = "";
-                            }
-                            else if (sideMenu[i] == "Send Message") {
-                                currentDialog = SEND_MESSAGE; step = 0; dialogPrompt = "Enter Sender ID:"; inputText = "";
-                            }
-                            else if (sideMenu[i] == "Home" || sideMenu[i] == "View Feed") {
-                                currentView = VIEW_HOME; scrollY = 0;
-                            }
-                            else if (sideMenu[i] == "View Graph") {
-                                currentView = VIEW_GRAPH; scrollY = 0;
-                            }
-                            // Notifications unimplemented visibly but safe
+                float myY = 100;
+                for (int i = 0; i < sideMenu.size(); ++i) {
+                    sf::FloatRect btnBounds(20, myY, 200, 30);
+                    if (isHover(btnBounds, mousePos)) {
+                        if (currentDialog != NONE) {
+                            currentDialog = NONE; step = 0; inputText = "";
                         }
-                        myY += 45;
-                    }
-
-                    // Check top right toggle status
-                    sf::FloatRect topRtBounds(1050, 15, 130, 30);
-                    if (isHover(topRtBounds, mousePos)) {
-                        currentDialog = TOGGLE_STATUS; step = 0; dialogPrompt = "Enter User ID:"; inputText = "";
-                    }
-
-                    // Check footer menu
-                    float fx = SIDEBAR_WIDTH + 30;
-                    for (int i = 0; i < footerMenu.size(); ++i) {
-                        sf::FloatRect ftBounds(fx, 800 - 45, 160, 30);
-                        if (isHover(ftBounds, mousePos)) {
-                            if (footerMenu[i] == "Feed") {
-                                currentView = VIEW_HOME; scrollY = 0;
-                            }
-                            else if (footerMenu[i] == "Notifications(Messages)") {
-                                currentDialog = MESSAGES_PROMPT; step = 0; dialogPrompt = "View Messages (Enter User ID):"; inputText = "";
-                            }
-                            else if (footerMenu[i] == "Create Post") {
-                                currentDialog = CREATE_POST; step = 0; dialogPrompt = "Enter Author ID:"; inputText = "";
-                            }
+                        if (sideMenu[i] == "Add User") {
+                            currentDialog = ADD_USER; step = 0; dialogPrompt = "Enter Name:"; inputText = "";
                         }
-                        fx += 180;
-                    }
-
-                    // Check feed post clicks for Like / Comment overrides
-                    if (currentView == VIEW_HOME && currentDialog == NONE) {
-                        float cx = SIDEBAR_WIDTH + 80;
-                        float py = 50 + scrollY;
-                        const auto& posts = sn.getPosts();
-                        for (int i = 0; i < posts.size(); i++) {
-                            sf::FloatRect likeBounds(cx + 15, py + 370, 60, 25);
-                            sf::FloatRect commentBounds(cx + 85, py + 370, 80, 25);
-
-                            if (isHover(likeBounds, mousePos)) {
-                                t_id2 = posts[i].postID; 
-                                currentDialog = LIKE_POST_DIRECT; 
-                                step = 0; dialogPrompt = "Enter Your User ID to Like:"; inputText = "";
-                            }
-                            else if (isHover(commentBounds, mousePos)) {
-                                t_id2 = posts[i].postID; 
-                                currentDialog = COMMENT_POST_DIRECT; 
-                                step = 0; dialogPrompt = "Enter Your User ID to Comment:"; inputText = "";
-                            }
-                            py += 430;
+                        else if (sideMenu[i] == "Remove User") {
+                            currentDialog = REMOVE_USER; step = 0; dialogPrompt = "Enter User ID to remove:"; inputText = "";
                         }
+                        else if (sideMenu[i] == "Add Friend") {
+                            currentDialog = ADD_FRIEND; step = 0; dialogPrompt = "Enter First User ID:"; inputText = "";
+                        }
+                        else if (sideMenu[i] == "Remove Friend") {
+                            currentDialog = REMOVE_FRIEND; step = 0; dialogPrompt = "Enter First User ID:"; inputText = "";
+                        }
+                        else if (sideMenu[i] == "Create Post") {
+                            currentDialog = CREATE_POST; step = 0; dialogPrompt = "Enter Author ID:"; inputText = "";
+                        }
+                        else if (sideMenu[i] == "Search") {
+                            currentDialog = SEARCH_USER; step = 0; dialogPrompt = "Search (Enter User ID):"; inputText = "";
+                        }
+                        else if (sideMenu[i] == "Profile") {
+                            currentDialog = PROFILE_PROMPT; step = 0; dialogPrompt = "View Profile (Enter User ID):"; inputText = "";
+                        }
+                        else if (sideMenu[i] == "Messages") {
+                            currentDialog = MESSAGES_PROMPT; step = 0; dialogPrompt = "View Messages (Enter User ID):"; inputText = "";
+                        }
+                        else if (sideMenu[i] == "Send Message") {
+                            currentDialog = SEND_MESSAGE; step = 0; dialogPrompt = "Enter Sender ID:"; inputText = "";
+                        }
+                        else if (sideMenu[i] == "Home" || sideMenu[i] == "View Feed") {
+                            currentView = VIEW_HOME; scrollY = 0;
+                        }
+                        else if (sideMenu[i] == "View Graph") {
+                            currentView = VIEW_GRAPH; scrollY = 0;
+                        }
+                    }
+                    myY += 45;
+                }
+
+                // Check top right toggle status
+                sf::FloatRect topRtBounds(1050, 15, 130, 30);
+                if (isHover(topRtBounds, mousePos)) {
+                    if (currentDialog != NONE) {
+                        currentDialog = NONE; step = 0; inputText = "";
+                    }
+                    currentDialog = TOGGLE_STATUS; step = 0; dialogPrompt = "Enter User ID:"; inputText = "";
+                }
+
+                // Check footer menu
+                float fx = SIDEBAR_WIDTH + 30;
+                for (int i = 0; i < footerMenu.size(); ++i) {
+                    sf::FloatRect ftBounds(fx, 800 - 45, 160, 30);
+                    if (isHover(ftBounds, mousePos)) {
+                        if (currentDialog != NONE) {
+                            currentDialog = NONE; step = 0; inputText = "";
+                        }
+                        if (footerMenu[i] == "Feed") {
+                            currentView = VIEW_HOME; scrollY = 0;
+                        }
+                        else if (footerMenu[i] == "Notifications(Messages)") {
+                            currentDialog = MESSAGES_PROMPT; step = 0; dialogPrompt = "View Messages (Enter User ID):"; inputText = "";
+                        }
+                        else if (footerMenu[i] == "Create Post") {
+                            currentDialog = CREATE_POST; step = 0; dialogPrompt = "Enter Author ID:"; inputText = "";
+                        }
+                    }
+                    fx += 180;
+                }
+
+                // Check feed post clicks for Like / Comment overrides
+                if (currentView == VIEW_HOME && currentDialog == NONE) {
+                    float cx = SIDEBAR_WIDTH + 80;
+                    float py = 50 + scrollY;
+                    const auto& posts = sn.getPosts();
+                    for (int i = 0; i < posts.size(); i++) {
+                        sf::FloatRect likeBounds(cx + 15, py + 370, 60, 25);
+                        sf::FloatRect commentBounds(cx + 85, py + 370, 80, 25);
+
+                        if (isHover(likeBounds, mousePos)) {
+                            t_id2 = posts[i].postID; 
+                            currentDialog = LIKE_POST_DIRECT; 
+                            step = 0; dialogPrompt = "Enter Your User ID to Like:"; inputText = "";
+                        }
+                        else if (isHover(commentBounds, mousePos)) {
+                            t_id2 = posts[i].postID; 
+                            currentDialog = COMMENT_POST_DIRECT; 
+                            step = 0; dialogPrompt = "Enter Your User ID to Comment:"; inputText = "";
+                        }
+                        py += 430;
                     }
                 }
             }
@@ -325,7 +339,7 @@ int main()
             // Logo
             sf::Text logo;
             logo.setFont(font);
-            logo.setString("TIDgram");
+            logo.setString("UChat");
             logo.setCharacterSize(28);
             logo.setStyle(sf::Text::Italic | sf::Text::Bold);
             logo.setFillColor(sf::Color::Black);
@@ -335,18 +349,26 @@ int main()
             // Side Menu Items
             float yPos = 100;
             for (int i = 0; i < sideMenu.size(); i++) {
+                sf::FloatRect bounds(20, yPos, 200, 30);
+                bool isActive = (sideMenu[i] == "Home" && currentView == VIEW_HOME)
+                    || (sideMenu[i] == "Profile" && currentView == VIEW_PROFILE)
+                    || (sideMenu[i] == "Messages" && currentView == VIEW_MESSAGES)
+                    || (sideMenu[i] == "View Graph" && currentView == VIEW_GRAPH);
+                bool isHot = isHover(bounds, mousePos);
+
+                if (isActive || isHot) {
+                    sf::RectangleShape bg(sf::Vector2f(210, 32));
+                    bg.setPosition(15, yPos - 2);
+                    bg.setFillColor(isActive ? sf::Color(235, 235, 235) : sf::Color(245, 245, 245));
+                    window.draw(bg);
+                }
+
                 sf::Text mText;
                 mText.setFont(font);
                 mText.setString(sideMenu[i]);
                 mText.setCharacterSize(18);
-                
-                sf::FloatRect bounds(20, yPos, 200, 30);
-                if (isHover(bounds, mousePos)) {
-                    mText.setFillColor(sf::Color(100, 100, 100)); // hover
-                } else {
-                    mText.setFillColor(sf::Color(38, 38, 38));
-                }
-                
+                mText.setStyle(isActive ? sf::Text::Bold : sf::Text::Regular);
+                mText.setFillColor(isHot ? sf::Color(80, 80, 80) : sf::Color(38, 38, 38));
                 mText.setPosition(25, yPos);
                 window.draw(mText);
                 yPos += 45;
@@ -367,11 +389,19 @@ int main()
                 ft.setString(fmt);
                 ft.setCharacterSize(14);
                 sf::FloatRect ftBounds(fx, 800 - 45, 160, 30);
-                if (isHover(ftBounds, mousePos)) {
-                    ft.setFillColor(sf::Color(0, 0, 0));
-                } else {
-                    ft.setFillColor(sf::Color(115, 115, 115));
+                bool isActive = (fmt == "Feed" && currentView == VIEW_HOME)
+                    || (fmt == "Notifications(Messages)" && currentView == VIEW_MESSAGES);
+                bool isHot = isHover(ftBounds, mousePos);
+
+                if (isActive || isHot) {
+                    sf::RectangleShape ftBg(sf::Vector2f(160, 30));
+                    ftBg.setPosition(fx, 800 - 45);
+                    ftBg.setFillColor(isActive ? sf::Color(235, 235, 235) : sf::Color(245, 245, 245));
+                    window.draw(ftBg);
                 }
+
+                ft.setStyle(isActive ? sf::Text::Bold : sf::Text::Regular);
+                ft.setFillColor(isHot ? sf::Color(0, 0, 0) : sf::Color(115, 115, 115));
                 ft.setPosition(fx, 800 - 40);
                 window.draw(ft);
                 fx += 180;

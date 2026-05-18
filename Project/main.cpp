@@ -14,7 +14,7 @@ void printLine(char c = '=', int len = 55)
 void printMenu()
 {
     printLine();
-    cout << "TID Networking System\n";
+    cout << "UChat Networking System\n";
     printLine();
     cout << "  [--USER--]\n";
     cout << "   1. Add User\n";
